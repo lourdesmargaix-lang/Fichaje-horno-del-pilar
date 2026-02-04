@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fichaje - HornoPasteleriaElPilar</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 22px;
+      margin-bottom: 10px;
+    }
+    .box {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+      max-width: 420px;
+      margin: auto;
+    }
+    select, button {
+      width: 100%;
+      padding: 15px;
+      font-size: 18px;
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .entrada { background: #28a745; color: white; }
+    .salida { background: #dc3545; color: white; }
+    .exportar { background: #007bff; color: white; }
+    .borrar { background: #6c757d; color: white; }
+    .historial {
+      margin-top: 20px;
+      text-align: left;
+      font-size: 14px;
+      max-height: 260px;
+      overflow-y: auto;
+      border-top: 1px solid #eee;
+      padding-top: 10px;
+    }
+    .registro {
+      background: #fafafa;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border: 1px solid #eee;
+    }
+    .ok {
+      margin-top: 10px;
+      color: #333;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h1>📌 Fichaje<br>HornoPasteleriaElPilar</h1>
+
+    <select id="trabajador">
+      <option value="">👤 Selecciona trabajador</option>
+      <option value="Jiulia">Jiulia</option>
+      <option value="Remus">Remus</option>
+      <option value="Lourdes">Lourdes</option>
+      <option value="Andreea">Andreea</option>
+      <option value="Sandra">Sandra</option>
+    </select>
+
+    <button class="entrada" onclick="fichar('ENTRADA')">✅ ENTRADA</button>
+    <button class="salida" onclick="fichar('SALIDA')">⛔ SALIDA</button>
+
+    <button class="exportar" onclick="exportarCSV()">📤 Exportar CSV</button>
+    <button class="borrar" onclick="borrarTodo()">🗑️ Borrar registros</button>
+
+    <div class="ok" id="mensaje"></div>
+
+    <div class="historial" id="historial"></div>
+  </div>
+
+<script>
+  const STORAGE_KEY = "fichajes_hornopasteleriaelpilar";
+
+  function cargarRegistros() {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  }
+
+  function guardarRegistros(registros) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+  }
+
+  function fichar(tipo) {
+    const trabajador = document.getElementById("trabajador").value;
+    const mensaje = document.getElementById("mensaje");
+
+    if (!trabajador) {
+      mensaje.innerHTML = "⚠️ Selecciona un trabajador primero.";
+      return;
+    }
+
+    const ahora = new Date();
+    const fecha = ahora.toLocaleDateString("es-ES");
+    const hora = ahora.toLocaleTimeString("es-ES");
+
+    const registro = {
+      trabajador,
+      tipo,
+      fecha,
+      hora,
+      timestamp: ahora.getTime()
+    };
+
+    const registros = cargarRegistros();
+    registros.unshift(registro);
+    guardarRegistros(registros);
+
+    mensaje.innerHTML = `✅ ${trabajador} ha fichado: <b>${tipo}</b> (${fecha} - ${hora})`;
+    mostrarHistorial();
+  }
+
+  function mostrarHistorial() {
+    const historial = document.getElementById("historial");
+    const registros = cargarRegistros();
+
+    if (registros.length === 0) {
+      historial.innerHTML = "<p>📭 No hay registros todavía.</p>";
+      return;
+    }
+
+    historial.innerHTML = registros.map(r => `
+      <div class="registro">
+        <b>${r.trabajador}</b><br>
+        ${r.tipo} - ${r.fecha} ${r.hora}
+      </div>
+    `).join("");
+  }
+
+  function exportarCSV() {
+    const registros = cargarRegistros();
+    if (registros.length === 0) {
+      alert("No hay registros para exportar.");
+      return;
+    }
+
+    let csv = "Trabajador,Tipo,Fecha,Hora\n";
+    registros.slice().reverse().forEach(r => {
+      csv += `${r.trabajador},${r.tipo},${r.fecha},${r.hora}\n`;
+    });
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", "fichajes_hornopasteleriaelpilar.csv");
+    link.click();
+  }
+
+  function borrarTodo() {
+    if (confirm("¿Seguro que quieres borrar todos los registros?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      mostrarHistorial();
+      document.getElementById("mensaje").innerHTML = "🗑️ Registros borrados.";
+    }
+  }
+
+  mostrarHistorial();
+</script>
+
+</body>
+</html>
